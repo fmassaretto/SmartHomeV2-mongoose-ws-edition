@@ -23,23 +23,14 @@ void AuthManager::initDefaultUsers() {
   admin.allowedRooms = "*";
   _users.push_back(admin);
 
-  // User 1: Alice (Bedroom 1 and Living Room only)
-  User alice;
-  alice.username = DEFAULT_USER1_USER;
-  alice.password = DEFAULT_USER1_PASS;
-  alice.displayName = DEFAULT_USER1_NAME;
-  alice.role = "user";
-  alice.allowedRooms = DEFAULT_USER1_ROOMS;
-  _users.push_back(alice);
-
-  // User 2: Bob (Bedroom 2 and Living Room only)
-  User bob;
-  bob.username = DEFAULT_USER2_USER;
-  bob.password = DEFAULT_USER2_PASS;
-  bob.displayName = DEFAULT_USER2_NAME;
-  bob.role = "user";
-  bob.allowedRooms = DEFAULT_USER2_ROOMS;
-  _users.push_back(bob);
+  // User 1: Mae
+  User mae;
+  mae.username = DEFAULT_USER1_USER;
+  mae.password = DEFAULT_USER1_PASS;
+  mae.displayName = DEFAULT_USER1_NAME;
+  mae.role = "user";
+  mae.allowedRooms = DEFAULT_USER1_ROOMS;
+  _users.push_back(mae);
 
   saveUsersToNvs();
   Serial.printf("[AUTH] Initialized %d default users in NVS\n", (int)_users.size());
@@ -224,10 +215,42 @@ bool AuthManager::addUser(const User& newUser, String& errorMsg) {
   return true;
 }
 
-bool AuthManager::updateUser(const User& updatedUser, String& errorMsg) {
+bool AuthManager::updateUser(const User& updatedUser, String& errorMsg, const String& originalUsername) {
+  String lookupName = originalUsername.length() > 0 ? originalUsername : updatedUser.username;
   for (auto& u : _users) {
-    if (u.username.equalsIgnoreCase(updatedUser.username)) {
-      if (updatedUser.password.length() >= 4) {
+    if (u.username.equalsIgnoreCase(lookupName)) {
+      if (updatedUser.username.length() > 0 && !updatedUser.username.equalsIgnoreCase(u.username)) {
+        if (u.username.equalsIgnoreCase(DEFAULT_ADMIN_USER)) {
+          errorMsg = "Cannot rename default administrator username";
+          return false;
+        }
+        if (updatedUser.username.length() < 3) {
+          errorMsg = "Username must be at least 3 characters";
+          return false;
+        }
+        if (updatedUser.username.indexOf('|') >= 0) {
+          errorMsg = "Username cannot contain '|'";
+          return false;
+        }
+        for (const auto& other : _users) {
+          if (&other != &u && other.username.equalsIgnoreCase(updatedUser.username)) {
+            errorMsg = "Username already exists";
+            return false;
+          }
+        }
+        for (auto& s : _sessions) {
+          if (s.username.equalsIgnoreCase(u.username)) {
+            s.username = updatedUser.username;
+          }
+        }
+        u.username = updatedUser.username;
+      }
+
+      if (updatedUser.password.length() > 0) {
+        if (updatedUser.password.length() < 4) {
+          errorMsg = "Password must be at least 4 characters";
+          return false;
+        }
         u.password = updatedUser.password;
       }
       if (updatedUser.displayName.length() > 0) {
@@ -285,16 +308,45 @@ String AuthManager::getUserProfileJson(const User& user) {
   return json;
 }
 
+static String escapeJsonStr(const String& s) {
+  String out;
+  out.reserve(s.length());
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '\\') out += "\\\\";
+    else if (c == '\"') out += "\\\"";
+    else out += c;
+  }
+  return out;
+}
+
 String AuthManager::getUsersJson() {
   String json = "[";
   for (size_t i = 0; i < _users.size(); i++) {
     if (i > 0) json += ",";
     const auto& u = _users[i];
     json += "{";
-    json += "\"username\":\"" + u.username + "\",";
-    json += "\"displayName\":\"" + u.displayName + "\",";
-    json += "\"role\":\"" + u.role + "\",";
-    json += "\"allowedRooms\":\"" + u.allowedRooms + "\"";
+    json += "\"username\":\"" + escapeJsonStr(u.username) + "\",";
+    json += "\"password\":\"" + escapeJsonStr(u.password) + "\",";
+    json += "\"displayName\":\"" + escapeJsonStr(u.displayName) + "\",";
+    json += "\"role\":\"" + escapeJsonStr(u.role) + "\",";
+    json += "\"allowedRooms\":\"" + escapeJsonStr(u.allowedRooms) + "\"";
+    json += "}";
+  }
+  json += "]";
+  return json;
+}
+
+String AuthManager::getPublicProfilesJson() {
+  String json = "[";
+  for (size_t i = 0; i < _users.size(); i++) {
+    if (i > 0) json += ",";
+    const auto& u = _users[i];
+    json += "{";
+    json += "\"username\":\"" + escapeJsonStr(u.username) + "\",";
+    json += "\"displayName\":\"" + escapeJsonStr(u.displayName) + "\",";
+    json += "\"role\":\"" + escapeJsonStr(u.role) + "\",";
+    json += "\"allowedRooms\":\"" + escapeJsonStr(u.allowedRooms) + "\"";
     json += "}";
   }
   json += "]";

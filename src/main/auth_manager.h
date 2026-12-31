@@ -41,10 +41,11 @@ public:
   // Admin User Management
   std::vector<User> getAllUsers();
   bool addUser(const User& newUser, String& errorMsg);
-  bool updateUser(const User& updatedUser, String& errorMsg);
+  bool updateUser(const User& updatedUser, String& errorMsg, const String& originalUsername = "");
   bool deleteUser(const String& username, String& errorMsg);
 
   String getUsersJson();
+  String getPublicProfilesJson();
   String getUserProfileJson(const User& user);
 
 private:

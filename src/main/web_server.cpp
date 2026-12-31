@@ -318,6 +318,13 @@ void WebServer::httpEventHandler(struct mg_connection *c, int ev, void *ev_data)
       return;
     }
 
+    // --- API: Public Quick Profiles (for Login Screen, no passwords) ---
+    if (mg_match(hm->uri, mg_str("/api/auth/profiles"), NULL) && strncasecmp(hm->method.buf, "GET", 3) == 0) {
+      String json = AuthManager::getInstance().getPublicProfilesJson() + "\n";
+      sendJsonResponse(c, hm, 200, json);
+      return;
+    }
+
     // --- Protected API Token Check ---
     String token = extractToken(hm);
     User currentUser;
@@ -625,6 +632,7 @@ void WebServer::httpEventHandler(struct mg_connection *c, int ev, void *ev_data)
     // Update User
     if (mg_match(hm->uri, mg_str("/api/users/update"), NULL)) {
       User u;
+      String oldUsername = getJsonString(hm->body, "$.oldUsername");
       u.username = getJsonString(hm->body, "$.username");
       u.password = getJsonString(hm->body, "$.password");
       u.displayName = getJsonString(hm->body, "$.displayName");
@@ -632,7 +640,7 @@ void WebServer::httpEventHandler(struct mg_connection *c, int ev, void *ev_data)
       u.allowedRooms = getJsonString(hm->body, "$.allowedRooms");
 
       String err;
-      if (AuthManager::getInstance().updateUser(u, err)) {
+      if (AuthManager::getInstance().updateUser(u, err, oldUsername)) {
         sendJsonResponse(c, hm, 200, "{\"success\":true}\n");
       } else {
         sendJsonResponse(c, hm, 400, "{\"error\":\"" + err + "\"}\n");
