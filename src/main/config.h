@@ -8,30 +8,25 @@
 #define DEVICE_NAME      "SmartHome ESP32 Hub"
 
 // Default WiFi AP (Combination Mode fallback)
-#define DEFAULT_AP_SSID_PREFIX "SmartHome-Hub-"
-#define DEFAULT_AP_PASS        "12345678"
+#define DEFAULT_AP_SSID_PREFIX AP_SSID_PREFIX
+#define DEFAULT_AP_PASS        AP_PASS
 #define DEFAULT_AP_CHANNEL     1
 #define DEFAULT_AP_MAX_CONN    8
 
 // Default WiFi STA (Home router)
-#define DEFAULT_STA_SSID       ""
-#define DEFAULT_STA_PASS       ""
+#define DEFAULT_STA_SSID       STA_SSID
+#define DEFAULT_STA_PASS       STA_PASS
 
 // Default Admin account
-#define DEFAULT_ADMIN_USER     "admin"
-#define DEFAULT_ADMIN_PASS     "admin123"
+#define DEFAULT_ADMIN_USER     ADMIN_USER
+#define DEFAULT_ADMIN_PASS     ADMIN_PASS
 #define DEFAULT_ADMIN_NAME     "Administrator"
 
-// Default Demo Family accounts (can be modified/deleted by admin in UI)
-#define DEFAULT_USER1_USER     "alice"
-#define DEFAULT_USER1_PASS     "alice123"
-#define DEFAULT_USER1_NAME     "Alice (Bed 1)"
-#define DEFAULT_USER1_ROOMS    "bedroom_1,living_room"
-
-#define DEFAULT_USER2_USER     "bob"
-#define DEFAULT_USER2_PASS     "bob123"
-#define DEFAULT_USER2_NAME     "Bob (Bed 2)"
-#define DEFAULT_USER2_ROOMS    "bedroom_2,living_room"
+// Default Family accounts (can be modified/deleted by admin in UI)
+#define DEFAULT_USER1_USER     USER1_USER
+#define DEFAULT_USER1_PASS     USER1_PASS
+#define DEFAULT_USER1_NAME     USER1_NAME
+#define DEFAULT_USER1_ROOMS    "master_bedroom,living_room,kitchen,balcony,bathroom_1,bathroom_2"
 
 // Hardware GPIO pin assignments (ESP32)
 // Built-in LED on most ESP32 boards is GPIO 2
