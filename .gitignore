@@ -2,3 +2,7 @@
 .vscode/*
 
 src/main/credentials.h
+
+
+android_app/.idea
+android_app/app/.gradle
