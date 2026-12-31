@@ -1,7 +1,7 @@
 #ifndef SMARTHOME_CONFIG_H
 #define SMARTHOME_CONFIG_H
 
-#include <Arduino.h>
+#include "credentials.h"
 
 // Firmware version
 #define FIRMWARE_VERSION "2.0.0-PRO"
@@ -26,17 +26,13 @@
 #define DEFAULT_USER1_USER     USER1_USER
 #define DEFAULT_USER1_PASS     USER1_PASS
 #define DEFAULT_USER1_NAME     USER1_NAME
-#define DEFAULT_USER1_ROOMS    "master_bedroom,living_room,kitchen,balcony,bathroom_1,bathroom_2"
+#define DEFAULT_USER1_ROOMS    "laundry,kitchen,backyard"
 
 // Hardware GPIO pin assignments (ESP32)
 // Built-in LED on most ESP32 boards is GPIO 2
-#define PIN_LIGHT_LIVING       2   // GPIO 2 - Built-in LED / Living Room Main
-#define PIN_LIGHT_BED1         4   // GPIO 4 - Master Bedroom Light
-#define PIN_LIGHT_BED2         16  // GPIO 16 - Bedroom 2 Light
+#define PIN_LIGHT_LAUNDRY      16  // GPIO 16 - Laundry Light
 #define PIN_LIGHT_KITCHEN      17  // GPIO 17 - Kitchen Light
-#define PIN_LIGHT_BALCONY      18  // GPIO 18 - Balcony Light
-#define PIN_DIMMER_LIVING      19  // GPIO 19 - Living Room Dimmer (PWM)
-#define PIN_FAN_LIVING         21  // GPIO 21 - Living Room Fan / Relay
+#define PIN_LIGHT_BACKWARD     18  // GPIO 18 - Backyard Light
 
 // PWM properties for dimmer
 #define PWM_CHANNEL            0

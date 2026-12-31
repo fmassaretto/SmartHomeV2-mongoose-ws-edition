@@ -50,21 +50,15 @@ int DeviceManager::allocatePwmChannel() {
 
 void DeviceManager::initDefaults() {
   _rooms = {
-    {"living_room", "Living Room", "sofa"},
-    {"bedroom_1",   "Master Bedroom", "bed"},
-    {"bedroom_2",   "Kid's Bedroom", "sparkles"},
-    {"kitchen",     "Kitchen", "utensils"},
-    {"balcony",     "Balcony & Garden", "sun"}
+    {"laundry",     "Laundry Room",   "tshirt"},
+    {"kitchen",     "Kitchen",        "utensils"},
+    {"backyard",    "Backyard",       "sun"}
   };
 
-  _devices = {
-    {"light_living",  "Living Room Light",   "living_room", DEV_SWITCH, PIN_LIGHT_LIVING,  false, 0, false, 100, "*", true},
-    {"dimmer_living", "Ceiling Chandelier",  "living_room", DEV_DIMMER, PIN_DIMMER_LIVING, false, 0, false, 75, "*", true},
-    {"fan_living",    "Ceiling Fan",         "living_room", DEV_FAN,    PIN_FAN_LIVING,    false, 0, false, 80, "*", true},
-    {"light_bed1",    "Master Bedroom Light","bedroom_1",   DEV_SWITCH, PIN_LIGHT_BED1,    false, 0, false, 100, "*", true},
-    {"light_bed2",    "Kid's Bedroom Light", "bedroom_2",   DEV_SWITCH, PIN_LIGHT_BED2,    false, 0, false, 100, "*", true},
-    {"light_kitchen", "Kitchen Downlight",   "kitchen",     DEV_SWITCH, PIN_LIGHT_KITCHEN, false, 0, false, 100, "*", true},
-    {"light_balcony", "Balcony Accent",      "balcony",     DEV_SWITCH, PIN_LIGHT_BALCONY, false, 0, false, 100, "*", true}
+  _devices = {    
+    {"light_laundry", "Laundry Room Light",  "laundry",     DEV_SWITCH, PIN_LIGHT_LAUNDRY, false, 0, false, 100, "*", true},
+    {"light_kitchen", "Kitchen Light",       "kitchen",     DEV_SWITCH, PIN_LIGHT_KITCHEN, false, 0, false, 100, "*", true},
+    {"light_balcony", "Backyard Light",      "backyard",    DEV_SWITCH, PIN_LIGHT_BACKWARD, false, 0, false, 100, "*", true}
   };
 
   saveToNvs();
@@ -525,6 +519,11 @@ String DeviceManager::getSensorsJson() {
 
 bool DeviceManager::canUserAccessDevice(const User& user, const Device& dev) {
   if (user.isAdmin()) return true;
+
+  // User must have permission for the device's room
+  if (!AuthManager::getInstance().canAccessRoom(user, dev.roomId)) {
+    return false;
+  }
 
   // If set to allow everyone / wildcard
   if (dev.allowedUsers == "*" || dev.allowedUsers.equalsIgnoreCase("everyone") ||
