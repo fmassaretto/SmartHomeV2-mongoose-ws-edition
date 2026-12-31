@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace 'com.smarthome.hub'
-    compileSdk 34
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.smarthome.hub"
         minSdk 23
-        targetSdk 34
+        targetSdk 37
         versionCode 1
         versionName "2.0.0"
     }
