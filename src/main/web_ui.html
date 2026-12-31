@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -330,11 +330,9 @@
       <div id="loginError" style="color:var(--danger); font-size:0.85rem; margin-top:12px; display:none;"></div>
       
       <div class="quick-users">
-        <span data-i18n="quick_profiles">Quick Profiles (Demo Setup):</span>
-        <div style="margin-top:6px;">
-          <div class="quick-pill" id="quickPillAdmin" onclick="quickFill('admin','admin123')" data-i18n="admin_profile">🔑 Admin (Full Access)</div>
-          <div class="quick-pill" id="quickPillAlice" onclick="quickFill('alice','alice123')" data-i18n="alice_profile">🛏️ Alice (Bed 1 + Living)</div>
-          <div class="quick-pill" id="quickPillBob" onclick="quickFill('bob','bob123')" data-i18n="bob_profile">🛏️ Bob (Bed 2 + Living)</div>
+        <span data-i18n="quick_profiles">Quick Profiles:</span>
+        <div id="quickProfilesList" style="margin-top:6px;">
+          <div class="quick-pill" onclick="quickFill('admin')" data-i18n="admin_profile">🔑 Admin (Full Access)</div>
         </div>
       </div>
     </div>
@@ -456,6 +454,7 @@
                 <tr>
                   <th data-i18n="col_person">Person</th>
                   <th data-i18n="col_username">Username</th>
+                  <th data-i18n="col_password">Password</th>
                   <th data-i18n="col_role">Role</th>
                   <th data-i18n="col_allowed_rooms">Allowed Rooms</th>
                   <th data-i18n="col_actions">Actions</th>
@@ -732,6 +731,7 @@
       <div class="modal-title" id="userModalTitle" data-i18n="modal_add_person">Add New Person</div>
       <form id="userModalForm">
         <input type="hidden" id="modalIsEdit" value="0">
+        <input type="hidden" id="modalOldUsername" value="">
         <div class="form-group">
           <label data-i18n="display_name_label">Display Name (e.g. Sister, Mom, Guest)</label>
           <input type="text" id="modalDisplayName" class="input-field" placeholder="Display Name" data-i18n-placeholder="display_name_placeholder" required>
@@ -742,7 +742,10 @@
         </div>
         <div class="form-group">
           <label data-i18n="password">Password</label>
-          <input type="password" id="modalPassword" class="input-field" placeholder="••••••••">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="password" id="modalPassword" class="input-field" placeholder="••••••••" style="flex:1;">
+            <button type="button" class="btn btn-outline btn-sm" id="toggleModalPassBtn" onclick="toggleModalPassword()" style="padding:8px 10px; min-width:40px;" title="Show/Hide">👁️</button>
+          </div>
         </div>
         <div class="form-group">
           <label data-i18n="role_label">Role</label>
@@ -806,7 +809,7 @@
         username_placeholder: "e.g. alice, bob, admin",
         password: "Password",
         sign_in: "Sign In",
-        quick_profiles: "Quick Profiles (Demo Setup):",
+        quick_profiles: "Quick Profiles:",
         admin_profile: "🔑 Admin (Full Access)",
         alice_profile: "🛏️ Alice (Bed 1 + Living)",
         bob_profile: "🛏️ Bob (Bed 2 + Living)",
@@ -957,7 +960,12 @@
         used_for_button: "Used for button",
         current_pin: "Current pin",
         pin_taken_device: "GPIO {pin} is already taken by device '{name}'!",
-        pin_taken_button: "GPIO {pin} is already taken by button '{name}'!"
+        pin_taken_button: "GPIO {pin} is already taken by button '{name}'!",
+        password_keep_hint: "Leave blank to keep current",
+        password_min_len: "Password must be at least 4 characters.",
+        col_password: "Password",
+        show_pass: "Show",
+        hide_pass: "Hide"
       },
       pt: {
         lang_flag: "🇧🇷",
@@ -971,7 +979,7 @@
         username_placeholder: "ex: alice, bob, admin",
         password: "Senha",
         sign_in: "Entrar",
-        quick_profiles: "Perfis Rápidos (Demonstração):",
+        quick_profiles: "Perfis Rápidos:",
         admin_profile: "🔑 Admin (Acesso Total)",
         alice_profile: "🛏️ Alice (Quarto 1 + Sala)",
         bob_profile: "🛏️ Bob (Quarto 2 + Sala)",
@@ -1122,7 +1130,12 @@
         used_for_button: "Usado p/ botão",
         current_pin: "Pino atual",
         pin_taken_device: "O pino GPIO {pin} já está em uso pelo dispositivo '{name}'!",
-        pin_taken_button: "O pino GPIO {pin} já está em uso pelo botão físico '{name}'!"
+        pin_taken_button: "O pino GPIO {pin} já está em uso pelo botão físico '{name}'!",
+        password_keep_hint: "Deixe em branco para manter a atual",
+        password_min_len: "A senha deve ter pelo menos 4 caracteres.",
+        col_password: "Senha",
+        show_pass: "Mostrar",
+        hide_pass: "Ocultar"
       }
     };
 
@@ -1133,6 +1146,8 @@
         'bed_1': 'Quarto Principal',
         'bed_2': 'Quarto Infantil',
         'kitchen': 'Cozinha',
+        'laundry': 'Lavanderia',
+        'backyard': 'Quintal',
         'balcony': 'Varanda',
         'office': 'Escritório',
         'garage': 'Garagem',
@@ -1145,6 +1160,8 @@
         'bed_1': 'Master Bedroom',
         'bed_2': "Kid's Bedroom",
         'kitchen': 'Kitchen',
+        'laundry': 'Laundry Room',
+        'backyard': 'Backyard',
         'balcony': 'Balcony',
         'office': 'Office',
         'garage': 'Garage',
@@ -1152,6 +1169,31 @@
         'garden': 'Garden'
       }
     };
+
+    const DEVICE_TRANSLATIONS = {
+      pt: {
+        'Laundry Room Light': 'Luz da Lavanderia',
+        'Kitchen Light': 'Luz da Cozinha',
+        'Backyard Light': 'Luz do Quintal',
+        'Living Room Light': 'Luz da Sala de Estar',
+        'Master Bedroom Light': 'Luz do Quarto Principal',
+        "Kid's Bedroom Light": 'Luz do Quarto Infantil',
+        'Balcony Light': 'Luz da Varanda',
+        'Garage Light': 'Luz da Garagem',
+        'Office Light': 'Luz do Escritório',
+        'Bathroom Light': 'Luz do Banheiro',
+        'Garden Light': 'Luz do Jardim'
+      }
+    };
+
+    function getDeviceDisplayName(devOrName) {
+      const name = typeof devOrName === 'string' ? devOrName : (devOrName && devOrName.name ? devOrName.name : '');
+      if (!name) return '';
+      if (DEVICE_TRANSLATIONS[currentLang] && DEVICE_TRANSLATIONS[currentLang][name]) {
+        return DEVICE_TRANSLATIONS[currentLang][name];
+      }
+      return name;
+    }
 
     function t(key, vars = {}) {
       let str = (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) ||
@@ -1215,8 +1257,11 @@
       if (currentUser && currentUser.role === 'admin') {
         renderAdminControlsTable();
         renderAdminButtonsTable();
+        if (appData && appData.rooms) populateRoomSelects();
         updateAllPinDropdowns();
         if (systemUsers.length > 0) renderUserTable(systemUsers);
+      } else {
+        renderQuickProfiles();
       }
     }
 
@@ -1240,9 +1285,54 @@
       localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
     });
 
-    function quickFill(u, p) {
+    let quickProfilesData = [];
+
+    function quickFill(u) {
       document.getElementById('loginUsername').value = u;
-      document.getElementById('loginPassword').value = p;
+      const passEl = document.getElementById('loginPassword');
+      passEl.value = '';
+      passEl.focus();
+    }
+
+    async function loadQuickProfiles() {
+      try {
+        const res = await fetch('/api/auth/profiles');
+        if (res.ok) {
+          quickProfilesData = await res.json();
+          renderQuickProfiles();
+        }
+      } catch (e) {}
+    }
+
+    function renderQuickProfiles() {
+      const container = document.getElementById('quickProfilesList');
+      if (!container) return;
+
+      const list = Array.isArray(quickProfilesData) ? quickProfilesData : [];
+      const adminUser = list.find(u => u.username && u.username.toLowerCase() === 'admin');
+      const others = list.filter(u => !u.username || u.username.toLowerCase() !== 'admin');
+
+      let html = '';
+      if (adminUser) {
+        const label = adminUser.displayName && adminUser.displayName !== 'Administrator'
+          ? `🔑 ${escapeHtml(adminUser.displayName)}`
+          : t('admin_profile');
+        html += `<div class="quick-pill" onclick="quickFill('${escapeHtml(adminUser.username)}')">${label}</div>`;
+      } else {
+        html += `<div class="quick-pill" onclick="quickFill('admin')">${t('admin_profile')}</div>`;
+      }
+
+      others.forEach(u => {
+        const name = escapeHtml(u.displayName || u.username);
+        const icon = u.role === 'admin' ? '🔑' : '👤';
+        const roomsLabel = u.allowedRooms === '*'
+          ? t('all_rooms')
+          : (u.allowedRooms || '').split(',').filter(Boolean).map(r => getRoomDisplayName(r.trim())).join(', ');
+        const suffix = roomsLabel ? ` (${escapeHtml(roomsLabel)})` : '';
+        html += `<div class="quick-pill" onclick="quickFill('${escapeHtml(u.username)}')">${icon} ${name}${suffix}</div>`;
+      });
+
+      container.innerHTML = html;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1280,6 +1370,7 @@
       document.getElementById('logoutBtn').style.display = 'none';
       document.getElementById('bottomNav').style.display = 'none';
       if (ws) { ws.close(); ws = null; }
+      loadQuickProfiles();
     }
 
     function showDashboard() {
@@ -1449,7 +1540,7 @@
               </label>
             </div>
             <div class="device-info">
-              <h4>${d.name}</h4>
+              <h4>${getDeviceDisplayName(d)}</h4>
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <span>${getRoomDisplayName(d.roomId)}</span>
                 ${d.pin >= 0 ? `<span class="badge-pin">GPIO ${d.pin}</span>` : `<span style="font-size:0.7rem; color:var(--text-muted);">${t('pin_virtual').split(' ')[0]}</span>`}
@@ -1586,7 +1677,7 @@
 
         html += `
           <tr>
-            <td><strong>${d.name}</strong></td>
+            <td><strong>${getDeviceDisplayName(d)}</strong></td>
             <td>${roomName}</td>
             <td><span class="badge badge-user">${typeName}</span></td>
             <td>${d.pin >= 0 ? `<strong>GPIO ${d.pin}</strong>` : `<em style="color:var(--text-muted)">${t('pin_virtual').split(' ')[0]}</em>`}</td>
@@ -1612,7 +1703,7 @@
       if (!sel) return;
       let h = '';
       appData.rooms.forEach(r => {
-        h += `<option value="${r.id}">${r.name}</option>`;
+        h += `<option value="${r.id}">${getRoomDisplayName(r.id, r.name)}</option>`;
       });
       sel.innerHTML = h;
 
@@ -1770,7 +1861,7 @@
           } else if (btn) {
             tag = ` (${t('used_for_button')}: ${btn.name})`;
           } else if (dev) {
-            tag = ` (${t('used_for_device')}: ${dev.name})`;
+            tag = ` (${t('used_for_device')}: ${getDeviceDisplayName(dev)})`;
           }
         }
 
@@ -1825,7 +1916,7 @@
         } else if (btn) {
           tag = ` (${t('used_for_button')}: ${btn.name})`;
         } else if (dev) {
-          tag = ` (${t('used_for_device')}: ${dev.name})`;
+          tag = ` (${t('used_for_device')}: ${getDeviceDisplayName(dev)})`;
         }
 
         const isSelected = (item.pin === selectedPin);
@@ -1866,7 +1957,7 @@
     function editControl(id) {
       const d = appData.devices.find(x => x.id === id);
       if (!d) return;
-      document.getElementById('controlModalTitle').innerText = t('modal_edit_control') + d.name;
+      document.getElementById('controlModalTitle').innerText = t('modal_edit_control') + getDeviceDisplayName(d);
       document.getElementById('ctrlModalId').value = d.id;
       document.getElementById('ctrlModalName').value = d.name;
       document.getElementById('ctrlModalRoom').value = d.roomId;
@@ -1923,7 +2014,7 @@
       if (pin >= 0) {
         const devConflict = appData && appData.devices ? appData.devices.find(d => d.id !== id && d.pin === pin) : null;
         if (devConflict) {
-          alert(t('pin_taken_device', { pin, name: devConflict.name }));
+          alert(t('pin_taken_device', { pin, name: getDeviceDisplayName(devConflict) }));
           return;
         }
         const btnConflict = systemButtons ? systemButtons.find(b => b.pin === pin) : null;
@@ -2068,7 +2159,7 @@
           devIds.forEach(id => {
             const trimmed = id.trim();
             const dev = appData.devices ? appData.devices.find(d => d.id === trimmed) : null;
-            const devName = dev ? dev.name : trimmed;
+            const devName = dev ? getDeviceDisplayName(dev) : trimmed;
             targetsHtml += `<span class="badge badge-user" style="margin-right:4px; margin-bottom:4px; display:inline-block;">${devName}</span>`;
           });
         }
@@ -2116,7 +2207,7 @@
         html += `
           <label class="checkbox-item" style="padding:4px 0; font-size:0.85rem; display:flex; align-items:center; gap:8px;">
             <input type="checkbox" value="${d.id}" ${isChecked ? 'checked' : ''} onchange="onBtnDeviceCheckboxChange('${d.id}', this.checked)">
-            <span><strong>${d.name}</strong> <span style="color:var(--text-muted); font-size:0.75rem;">(${roomName})</span></span>
+            <span><strong>${getDeviceDisplayName(d)}</strong> <span style="color:var(--text-muted); font-size:0.75rem;">(${roomName})</span></span>
           </label>
         `;
       });
@@ -2242,7 +2333,7 @@
       if (pin >= 0) {
         const devConflict = appData && appData.devices ? appData.devices.find(d => d.pin === pin) : null;
         if (devConflict) {
-          alert(t('pin_taken_device', { pin, name: devConflict.name }));
+          alert(t('pin_taken_device', { pin, name: getDeviceDisplayName(devConflict) }));
           return;
         }
         const btnConflict = systemButtons ? systemButtons.find(b => b.id !== id && b.pin === pin) : null;
@@ -2292,20 +2383,30 @@
       } catch (e) {}
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function renderUserTable(users) {
       const tbody = document.getElementById('userTableBody');
       let html = '';
-      users.forEach(u => {
+      users.forEach((u, idx) => {
         const isRoot = u.username.toLowerCase() === 'admin';
         html += `
           <tr>
-            <td><strong>${u.displayName || u.username}</strong></td>
-            <td><code>${u.username}</code></td>
-            <td><span class="badge ${u.role === 'admin' ? 'badge-user' : ''}">${u.role}</span></td>
+            <td><strong>${escapeHtml(u.displayName || u.username)}</strong></td>
+            <td><code>${escapeHtml(u.username)}</code></td>
+            <td>
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                <code id="user_pass_${idx}" data-shown="0">••••••••</code>
+                <button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:0.75rem;" onclick="toggleUserRowPass(${idx}, this)" title="${t('show_pass')}">👁️</button>
+              </div>
+            </td>
+            <td><span class="badge ${u.role === 'admin' ? 'badge-user' : ''}">${escapeHtml(u.role)}</span></td>
             <td><span style="font-size:0.8rem; color:var(--text-muted);">${u.allowedRooms === '*' ? t('all_rooms') : u.allowedRooms.split(',').map(r => getRoomDisplayName(r.trim())).join(', ')}</span></td>
             <td class="actions-cell">
-              <button class="btn btn-outline btn-sm" onclick="editUser('${u.username}','${u.displayName}','${u.role}','${u.allowedRooms}')">${t('edit')}</button>
-              ${!isRoot ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.username}')">${t('delete')}</button>` : ''}
+              <button class="btn btn-outline btn-sm" onclick="editUser(${idx})">${t('edit')}</button>
+              ${!isRoot ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${escapeHtml(u.username)}')">${t('delete')}</button>` : ''}
             </td>
           </tr>
         `;
@@ -2313,29 +2414,79 @@
       tbody.innerHTML = html;
     }
 
+    function toggleUserRowPass(idx, btn) {
+      const el = document.getElementById('user_pass_' + idx);
+      const u = systemUsers[idx];
+      if (!el || !u) return;
+      const shown = el.getAttribute('data-shown') === '1';
+      if (shown) {
+        el.innerText = '••••••••';
+        el.setAttribute('data-shown', '0');
+        btn.innerText = '👁️';
+        btn.title = t('show_pass');
+      } else {
+        el.innerText = u.password || '';
+        el.setAttribute('data-shown', '1');
+        btn.innerText = '🙈';
+        btn.title = t('hide_pass');
+      }
+    }
+
+    function toggleModalPassword() {
+      const inp = document.getElementById('modalPassword');
+      const btn = document.getElementById('toggleModalPassBtn');
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btn) btn.innerText = '🙈';
+      } else {
+        inp.type = 'password';
+        if (btn) btn.innerText = '👁️';
+      }
+    }
+
     function openAddUserModal() {
       document.getElementById('modalIsEdit').value = '0';
+      document.getElementById('modalOldUsername').value = '';
       document.getElementById('userModalTitle').innerText = t('modal_add_person');
       document.getElementById('modalUsername').value = '';
       document.getElementById('modalUsername').disabled = false;
       document.getElementById('modalPassword').value = '';
+      document.getElementById('modalPassword').type = 'password';
       document.getElementById('modalPassword').required = true;
+      document.getElementById('modalPassword').placeholder = '••••••••';
+      const pBtn = document.getElementById('toggleModalPassBtn');
+      if (pBtn) pBtn.innerText = '👁️';
       document.getElementById('modalDisplayName').value = '';
       document.getElementById('modalRole').value = 'user';
+      document.getElementById('modalRole').disabled = false;
       document.querySelectorAll('.room-chk').forEach(c => c.checked = false);
       toggleRoomCheckboxes();
       document.getElementById('userModal').style.display = 'flex';
     }
 
-    function editUser(username, displayName, role, rooms) {
+    function editUser(idx) {
+      const u = systemUsers[idx];
+      if (!u) return;
+      const username = u.username;
+      const displayName = u.displayName || '';
+      const role = u.role || 'user';
+      const rooms = u.allowedRooms || '';
+      const isRoot = username.toLowerCase() === 'admin';
       document.getElementById('modalIsEdit').value = '1';
+      document.getElementById('modalOldUsername').value = username;
       document.getElementById('userModalTitle').innerText = t('modal_edit_person') + displayName;
       document.getElementById('modalUsername').value = username;
-      document.getElementById('modalUsername').disabled = true;
-      document.getElementById('modalPassword').value = '';
+      document.getElementById('modalUsername').disabled = isRoot;
+      document.getElementById('modalPassword').value = u.password || '';
+      document.getElementById('modalPassword').type = 'password';
       document.getElementById('modalPassword').required = false;
+      document.getElementById('modalPassword').placeholder = t('password_keep_hint');
+      const pBtn = document.getElementById('toggleModalPassBtn');
+      if (pBtn) pBtn.innerText = '👁️';
       document.getElementById('modalDisplayName').value = displayName;
       document.getElementById('modalRole').value = role;
+      document.getElementById('modalRole').disabled = isRoot;
       
       const rArr = rooms.split(',');
       document.querySelectorAll('.room-chk').forEach(c => {
@@ -2357,16 +2508,22 @@
     document.getElementById('userModalForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const isEdit = document.getElementById('modalIsEdit').value === '1';
+      const oldUsername = document.getElementById('modalOldUsername').value.trim();
       const username = document.getElementById('modalUsername').value.trim();
       const password = document.getElementById('modalPassword').value.trim();
       const displayName = document.getElementById('modalDisplayName').value.trim();
       const role = document.getElementById('modalRole').value;
 
+      if (password.length > 0 && password.length < 4) {
+        alert(t('password_min_len'));
+        return;
+      }
+
       let allowedRooms = '*';
       if (role !== 'admin') {
         const checked = Array.from(document.querySelectorAll('.room-chk:checked')).map(c => c.value);
         if (checked.length === 0) {
-          alert('Please select at least 1 room for this person.');
+          alert(t('select_room_min'));
           return;
         }
         allowedRooms = checked.join(',');
@@ -2374,6 +2531,7 @@
 
       const endpoint = isEdit ? '/api/users/update' : '/api/users/add';
       const payload = { username, displayName, role, allowedRooms };
+      if (isEdit && oldUsername) payload.oldUsername = oldUsername;
       if (password.length > 0) payload.password = password;
 
       try {
